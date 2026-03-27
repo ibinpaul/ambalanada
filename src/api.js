@@ -8,3 +8,42 @@ export const analyzeImage = async (file) => {
     ),
   };
 };
+const BASE_URL = "http://localhost:5000/api";
+
+/* ===== MAP ===== */
+
+export const getMap = async () => {
+  const res = await fetch(`${BASE_URL}/map`);
+  return res.json();
+};
+
+export const saveMap = async (file) => {
+  const formData = new FormData();
+  formData.append("map", file);
+
+  const res = await fetch(`${BASE_URL}/map`, {
+    method: "POST",
+    body: formData,
+  });
+
+  return res.json();
+};
+
+/* ===== HOTSPOTS ===== */
+
+export const getHotspots = async () => {
+  const res = await fetch(`${BASE_URL}/hotspot`);
+  return res.json();
+};
+
+export const addHotspot = async (hotspot) => {
+  const res = await fetch(`${BASE_URL}/hotspot`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(hotspot),
+  });
+
+  return res.json();
+};

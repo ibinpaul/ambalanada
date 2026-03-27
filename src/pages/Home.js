@@ -1,152 +1,139 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useRef, useState } from "react";
 import "./Home.css";
 
-function Home() {
-  const navigate = useNavigate();
+import {
+  Chart as ChartJS,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+} from "chart.js";
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [mode, setMode] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-  const [mapImage, setMapImage] = useState(null);
+import { Line } from "react-chartjs-2";
 
-  const [entryData, setEntryData] = useState({ count: 0, graph: [] });
-  const [exitData, setExitData] = useState({ count: 0, graph: [] });
+ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement);
 
-  const [selectedFile, setSelectedFile] = useState(null);
+export default function Home() {
+  const [entry, setEntry] = useState(0);
+  const [exit, setExit] = useState(0);
 
-  useEffect(() => {
-    try {
-      const savedMap = sessionStorage.getItem("mapImage");
-      if (savedMap) setMapImage(savedMap);
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
+  const [entryData, setEntryData] = useState([]);
+  const [exitData, setExitData] = useState([]);
 
-  const handleDetect = () => {
-    const mockData = {
-      count: Math.floor(Math.random() * 100),
-      graph: Array.from({ length: 5 }, () =>
-        Math.floor(Math.random() * 100)
-      ),
-    };
+  const fileInputRef = useRef(null);
+  const actionType = useRef(null);
 
-    if (mode === "entry") setEntryData(mockData);
-    if (mode === "exit") setExitData(mockData);
-
-    setShowModal(false);
-    setSelectedFile(null);
+  const handleClick = (type) => {
+    actionType.current = type;
+    fileInputRef.current.click();
   };
 
-  const handleMapUpload = (file) => {
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
     if (!file) return;
 
-    const reader = new FileReader();
+    // 🚀 FUTURE: send to backend
+    // const formData = new FormData();
+    // formData.append("image", file);
+    // const res = await fetch("/api/detect", {
+    //   method: "POST",
+    //   body: formData,
+    // });
+    // const data = await res.json();
+    // const detectedCount = data.count;
 
-    reader.onloadend = () => {
-      sessionStorage.setItem("mapImage", reader.result);
-      setMapImage(reader.result);
-    };
+    // 🔥 TEMP (mock AI output)
+    const detectedCount = Math.floor(Math.random() * 20) + 1;
 
-    reader.readAsDataURL(file);
+    if (actionType.current === "entry") {
+      setEntry(detectedCount);
+      setEntryData((prev) => [...prev, detectedCount]);
+    } else {
+      setExit(detectedCount);
+      setExitData((prev) => [...prev, detectedCount]);
+    }
+
+    e.target.value = "";
   };
 
-  const clearMap = () => {
-    sessionStorage.removeItem("mapImage");
-    setMapImage(null);
+  /* 📊 GRAPH CONFIG */
+
+  const entryChart = {
+    labels: entryData.map((_, i) => i + 1),
+    datasets: [
+      {
+        label: "Entry",
+        data: entryData,
+        borderColor: "cyan",
+        tension: 0.3,
+      },
+    ],
+  };
+
+  const exitChart = {
+    labels: exitData.map((_, i) => i + 1),
+    datasets: [
+      {
+        label: "Exit",
+        data: exitData,
+        borderColor: "orange",
+        tension: 0.3,
+      },
+    ],
   };
 
   return (
-    <div className="home-container">
-      <div className="menu-btn" onClick={() => setMenuOpen(true)}>☰</div>
+    <div className="container">
 
-      {menuOpen && (
-        <div className="sidebar">
-          <button className="close-btn" onClick={() => setMenuOpen(false)}>✖</button>
-          <ul>
-            <li onClick={() => navigate("/waste")}>🧹 Waste Management</li>
-            <li>⚙ Settings</li>
-          </ul>
-        </div>
-      )}
+      {/* LEFT */}
+      <div className="left-panel">
 
-      <div className="main-content">
+        {/* LIVE FEED */}
         <div className="live-feed">
-          <h2>Live Feed</h2>
+          <p>Live Feed</p>
 
-          <div className="buttons">
-            <button onClick={() => { setMode("entry"); setShowModal(true); }}>Entry</button>
-            <button onClick={() => { setMode("exit"); setShowModal(true); }}>Exit</button>
-
-            <button onClick={() => {
-              setMode("map");
-              if (!mapImage) setShowModal(true);
-            }}>
-              Map
-            </button>
-
-            {mapImage && (
-              <button onClick={clearMap}>Reset Map</button>
-            )}
+          <div className="feed-buttons">
+            <button onClick={() => handleClick("entry")}>Entry</button>
+            <button onClick={() => handleClick("exit")}>Exit</button>
           </div>
-
-          {mode === "map" && mapImage && (
-            <img src={mapImage} alt="map" className="map-display" />
-          )}
         </div>
 
-        <div className="data-panel">
-          <div className="data-box">
-            <h3>Entry</h3>
-            <p>Count: {entryData.count}</p>
-            <div className="graph">
-              {entryData.graph.map((val, i) => (
-                <div key={i} style={{ height: val + "px" }}></div>
-              ))}
-            </div>
+        {/* ENTRY + EXIT GRAPH BOXES */}
+        <div className="control-boxes">
+
+          <div className="control-box">
+            <h3>Entry: {entry}</h3>
+            <Line data={entryChart} />
           </div>
 
-          <div className="data-box">
-            <h3>Exit</h3>
-            <p>Count: {exitData.count}</p>
-            <div className="graph">
-              {exitData.graph.map((val, i) => (
-                <div key={i} style={{ height: val + "px" }}></div>
-              ))}
-            </div>
+          <div className="control-box">
+            <h3>Exit: {exit}</h3>
+            <Line data={exitChart} />
           </div>
+
+        </div>
+
+        {/* Hidden Upload */}
+        <input
+          type="file"
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+        />
+      </div>
+
+      {/* RIGHT */}
+      <div className="right-panel">
+        <h2>Analysis</h2>
+
+        <div className="analysis-box">
+          <p>
+            Upload image → AI detects crowd <br />
+            Independent of entry/exit
+          </p>
         </div>
       </div>
 
-      {showModal && (
-        <div className="modal">
-          <div className="modal-content">
-            <h3>Upload Image</h3>
-
-            <input
-              type="file"
-              onChange={(e) => {
-                const file = e.target.files[0];
-                setSelectedFile(file);
-
-                if (mode === "map" && file) {
-                  handleMapUpload(file);
-                  setShowModal(false);
-                }
-              }}
-            />
-
-            {selectedFile && mode !== "map" && (
-              <button onClick={handleDetect}>⚡ Detect</button>
-            )}
-
-            <button onClick={() => setShowModal(false)}>Close</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-
-export default Home;
