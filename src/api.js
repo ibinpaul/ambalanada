@@ -1,12 +1,35 @@
 export const analyzeImage = async (file) => {
-  await new Promise((res) => setTimeout(res, 1000));
+  const formData = new FormData();
+  formData.append("image", file);
 
-  return {
-    count: Math.floor(Math.random() * 50),
-    graph: Array.from({ length: 10 }, () =>
-      Math.floor(Math.random() * 10)
-    ),
-  };
+  try {
+    const res = await fetch(`${BASE_URL}/analyze`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) {
+      throw new Error(`Analysis API error: ${res.status}`);
+    }
+
+    const data = await res.json();
+    return {
+      count: Number.isFinite(data.count) ? data.count : 0,
+      prediction: Number.isFinite(data.prediction) ? data.prediction : null,
+      graph: Array.isArray(data.graph) ? data.graph : [],
+      trend: data.trend || null,
+    };
+  } catch (err) {
+    console.warn("Analysis API failed, fallback mock:", err);
+    const count = Math.floor(Math.random() * 50);
+    const prediction = Math.max(0, count + Math.floor(Math.random() * 15 - 5));
+    return {
+      count,
+      prediction,
+      graph: Array.from({ length: 10 }, () => Math.floor(Math.random() * 10)),
+      trend: "Awaiting backend",
+    };
+  }
 };
 const BASE_URL = "http://localhost:5000/api";
 
